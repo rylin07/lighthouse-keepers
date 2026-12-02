@@ -96,7 +96,7 @@ Update this section at the end of each step.
 - [x] 4. Fuel cans
 - [x] 5. HUD
 - [x] 6. Creature: chase
-- [ ] 7. Creature: fear the light
+- [x] 7. Creature: fear the light
 - [ ] 8. Win and lose
 - [ ] 9. Tune and share
 
@@ -110,6 +110,9 @@ Update this section at the end of each step.
 - Carried cans are welded to the player's HumanoidRootPart and parented to their character, so they vanish if the player dies or leaves.
 - `NightEnded` RemoteEvent carries one boolean: true = players won (dawn), false = lost. The HUD can be designed by Ryan in Studio: a ScreenGui `StarterGui.HUD` containing `Fill` (Frame), `FuelText`, `Timer`, `EndMessage` (TextLabels), nested any way. HUD.client.luau only updates those; if any is missing it builds a default HUD in code. Rojo doesn't map StarterGui, so the design lives in the .rbxl file.
 - Workflow split: scripts only come from this repo via Rojo. The AI inside Studio (MCP) builds parts, terrain and lighting, never scripts.
-- Creature placeholder is built in code: a single-part R15 Humanoid (HipHeight = hover height, no legs) named `Workspace.Creature`, with network owner set to the server. Pathfinding treats Water as impassable.
+- Lighthouse (rebuilt 2026-12-01, gothic, ~38 studs tall, same spot as before, centre (-0.8, 0, 27.5)): `Lamp` is a Neon ball at y ≈ 23.8 with PointLight (Brightness 14, Shadows off so the circle is even). LampService turns the lamp Glass when fuel is 0. Fuel is delivered at `Lighthouse.FuelIntake` (brass funnel by the door); FuelService falls back to the Lamp if it's missing. No stairs or interior.
+- Light edge: a Roblox PointLight fades to nothing at its Range (max 60), so the clearly lit ground ends at about 45 studs at full fuel (~0.75 × Range). Step 7 decided: the creature's no-go radius uses the full Range plus `Config.CreatureLightMargin`, so it stays a little beyond the visible edge. Make the margin smaller (even negative) in tuning if the safe zone feels too big.
+- Island (built by Studio MCP, 2026-12-01): terrain island with the walkable ground at y = 0, rocky cliffs, sea of terrain Water up to y = -4 out to ±700 studs. Baseplate and the old `Forest` folder were deleted. Trees and rocks live in `Workspace.Island.Trees` / `.Rocks` (anchored parts, leaves and branches CanCollide off). The island stretches from the Lighthouse out to CreatureSpawn (-165, -150). Players can swim in terrain water.
+- Creature is built in code: a single-part R15 Humanoid (HipHeight = hover height, no legs) named `Workspace.Creature`, with network owner set to the server. Pathfinding treats Water as impassable. Its body is invisible and wears `ServerStorage.CreatureModel` (built in Studio, lives in the .rbxl, not Rojo): ~110 decoration parts, PrimaryPart `Root` = invisible box matching the body, cloned as `Creature.Look`, welded, massless, CanCollide/CanTouch/CanQuery off. Only the body touches players. If the model is missing the script falls back to the old black block with red eyes. Don't name model parts `Head`/`Torso` (Humanoid treats those specially).
 - Light fear: the creature keeps its flat (XZ) distance from the Lamp above `PointLight.Range + Config.CreatureLightMargin` (0 when the light is off). If a player is in the light it lurks at the edge nearest them.
 - Knockout = creature sets the player's Humanoid.Health to 0 and the `KnockedOut` attribute on the Player to true (reset to false on CharacterAdded). `Players.RespawnTime` = `Config.KnockoutRespawnSeconds`. Players respawn at the SpawnLocation, which Ryan places beside the lighthouse.

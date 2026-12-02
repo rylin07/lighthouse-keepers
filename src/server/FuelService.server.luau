@@ -1,7 +1,8 @@
 --!strict
 -- FuelService: fuel cans.
 -- Puts red fuel cans on random parts in Workspace.FuelSpawns. A player presses E
--- near a can to pick it up and carry it. Pressing E at the Lamp adds
+-- near a can to pick it up and carry it. Pressing E at the lighthouse's
+-- FuelIntake (or the Lamp, if there is no intake) adds
 -- Config.FuelPerCan fuel (through LampService) and uses up the can.
 -- Every picked-up can is replaced by a new one after Config.FuelCanRespawnSeconds.
 -- The server checks distances itself, so a player can't pick up or deliver
@@ -25,6 +26,17 @@ local lamp = lighthouse and lighthouse:WaitForChild("Lamp", Config.FindPartTimeo
 if not lamp or not lamp:IsA("BasePart") then
 	warn("[FuelService] Workspace.Lighthouse.Lamp not found. FuelService is not running.")
 	return
+end
+
+-- Where players hand in fuel: Lighthouse.FuelIntake (a brass funnel by the
+-- door, built in Studio) so nobody has to climb up to the lamp. If there is
+-- no intake, fall back to the Lamp itself.
+local deliverPart: BasePart = lamp
+local intake = lighthouse and lighthouse:FindFirstChild("FuelIntake")
+if intake and intake:IsA("BasePart") then
+	deliverPart = intake
+else
+	print("[FuelService] No Lighthouse.FuelIntake found. Players add fuel at the Lamp.")
 end
 
 local addFuel = ServerStorage:WaitForChild("AddFuel", Config.FindPartTimeoutSeconds)
@@ -165,14 +177,14 @@ spawnCan = function()
 	spawnTaken[point] = true
 end
 
--- The prompt on the Lamp for delivering fuel.
+-- The prompt for delivering fuel (on the FuelIntake, or the Lamp if there is none).
 local lampPrompt = Instance.new("ProximityPrompt")
 lampPrompt.ActionText = "Add fuel"
 lampPrompt.ObjectText = "Lamp"
 lampPrompt.MaxActivationDistance = Config.DeliverDistance
 -- The lamp is often inside the lighthouse walls, so don't require a clear view.
 lampPrompt.RequiresLineOfSight = false
-lampPrompt.Parent = lamp
+lampPrompt.Parent = deliverPart
 
 lampPrompt.Triggered:Connect(function(player: Player)
 	local can = carrying[player]
@@ -180,7 +192,7 @@ lampPrompt.Triggered:Connect(function(player: Player)
 		print(`[FuelService] {player.Name} has no fuel can to add`)
 		return
 	end
-	if not isNear(player, lamp, Config.DeliverDistance) then
+	if not isNear(player, deliverPart, Config.DeliverDistance) then
 		warn(`[FuelService] {player.Name} tried to add fuel from too far away`)
 		return
 	end
