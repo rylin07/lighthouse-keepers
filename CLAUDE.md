@@ -95,7 +95,7 @@ Update this section at the end of each step.
 - [x] 3. Lamp fuel
 - [x] 4. Fuel cans
 - [x] 5. HUD
-- [ ] 6. Creature: chase
+- [x] 6. Creature: chase
 - [ ] 7. Creature: fear the light
 - [ ] 8. Win and lose
 - [ ] 9. Tune and share
@@ -111,3 +111,5 @@ Update this section at the end of each step.
 - `NightEnded` RemoteEvent carries one boolean: true = players won (dawn), false = lost. The HUD can be designed by Ryan in Studio: a ScreenGui `StarterGui.HUD` containing `Fill` (Frame), `FuelText`, `Timer`, `EndMessage` (TextLabels), nested any way. HUD.client.luau only updates those; if any is missing it builds a default HUD in code. Rojo doesn't map StarterGui, so the design lives in the .rbxl file.
 - Workflow split: scripts only come from this repo via Rojo. The AI inside Studio (MCP) builds parts, terrain and lighting, never scripts.
 - Creature placeholder is built in code: a single-part R15 Humanoid (HipHeight = hover height, no legs) named `Workspace.Creature`, with network owner set to the server. Pathfinding treats Water as impassable.
+- Light fear: the creature keeps its flat (XZ) distance from the Lamp above `PointLight.Range + Config.CreatureLightMargin` (0 when the light is off). If a player is in the light it lurks at the edge nearest them.
+- Knockout = creature sets the player's Humanoid.Health to 0 and the `KnockedOut` attribute on the Player to true (reset to false on CharacterAdded). `Players.RespawnTime` = `Config.KnockoutRespawnSeconds`. Players respawn at the SpawnLocation, which Ryan places beside the lighthouse.

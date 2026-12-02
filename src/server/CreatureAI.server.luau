@@ -1,10 +1,12 @@
 --!strict
--- CreatureAI: the fog creature (part 1: wander and chase).
+-- CreatureAI: the fog creature.
 -- Makes a placeholder creature (a dark floating block with red eyes) at
 -- Workspace.CreatureSpawn. When no player is near, it wanders to random spots
 -- around its spawn. When a player comes within Config.CreatureChaseRadius, it
 -- chases them, using PathfindingService to find a way around rocks and trees.
--- Fearing the light and knocking players out come in build step 7.
+-- It will not enter the lamp's light: it stops at the edge, and backs out if
+-- the light grows around it. Touching a player knocks them out; they respawn
+-- (at the SpawnLocation) after Config.KnockoutRespawnSeconds.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,6 +19,23 @@ if not spawnPart or not spawnPart:IsA("BasePart") then
 	warn("[CreatureAI] Workspace.CreatureSpawn not found. CreatureAI is not running.")
 	return
 end
+
+-- The lamp's light. If it's missing, the creature still works but fears nothing.
+local lighthouse = workspace:WaitForChild("Lighthouse", Config.FindPartTimeoutSeconds)
+local lamp = lighthouse and lighthouse:WaitForChild("Lamp", Config.FindPartTimeoutSeconds)
+local lampPart: BasePart? = nil
+local light: PointLight? = nil
+if lamp and lamp:IsA("BasePart") then
+	lampPart = lamp
+	light = lamp:FindFirstChildOfClass("PointLight")
+end
+if not light then
+	warn("[CreatureAI] Lamp PointLight not found. The creature will ignore the light.")
+end
+
+-- How long a knocked-out player waits before respawning. Roblox respawns
+-- a player this many seconds after their character dies.
+Players.RespawnTime = Config.KnockoutRespawnSeconds
 
 ----------------------------------------------------------------------
 -- Build the placeholder creature.
@@ -84,6 +103,38 @@ local path = PathfindingService:CreatePath({
 	Costs = { Water = math.huge },
 })
 
+-- Distance between two points, ignoring height (as seen from above).
+local function flatDistance(a: Vector3, b: Vector3): number
+	return ((a - b) * Vector3.new(1, 0, 1)).Magnitude
+end
+
+-- How far from the lamp the creature must stay right now.
+-- It follows the PointLight's Range, so the safe zone shrinks as fuel drains,
+-- and it is 0 when the light is off.
+local function lightRadius(): number
+	if not light or not light.Enabled or light.Range <= 0 then
+		return 0
+	end
+	return light.Range + Config.CreatureLightMargin
+end
+
+local function isInLight(position: Vector3): boolean
+	local radius = lightRadius()
+	return lampPart ~= nil and radius > 0 and flatDistance(position, lampPart.Position) < radius
+end
+
+-- The point on the edge of the light, in the direction of `position`.
+local function lightEdgeToward(position: Vector3): Vector3
+	-- Only called when isInLight was true, so lampPart exists here.
+	local center = (lampPart :: BasePart).Position
+	local direction = (position - center) * Vector3.new(1, 0, 1)
+	if direction.Magnitude < 0.1 then
+		direction = Vector3.new(1, 0, 0) -- right on top of the lamp: pick any direction
+	end
+	local edge = center + direction.Unit * (lightRadius() + Config.CreatureLightMargin)
+	return Vector3.new(edge.X, body.Position.Y, edge.Z)
+end
+
 -- Returns the root part of the closest living player within chase range.
 local function findTarget(): BasePart?
 	local closest: BasePart? = nil
@@ -115,15 +166,23 @@ local function randomWanderPoint(): Vector3?
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	local up = Vector3.new(0, Config.CreatureWanderRadius, 0)
 	local hit = workspace:Raycast(point + up, -up * 2, params)
-	return hit and hit.Position or nil
+	if not hit or isInLight(hit.Position) then
+		return nil -- no ground there, or it's in the light: try again next loop
+	end
+	return hit.Position
 end
 
 -- Walks to a point and waits until it gets there, or gives up after a timeout
 -- (for example, if it's stuck on something). Returns true if it arrived.
-local function walkTo(point: Vector3): boolean
+-- If avoidLight is true, it stops the moment it steps into the light.
+local function walkTo(point: Vector3, avoidLight: boolean): boolean
 	humanoid:MoveTo(point)
 	local startTime = os.clock()
 	while os.clock() - startTime < Config.CreatureWaypointTimeout do
+		if avoidLight and isInLight(body.Position) then
+			humanoid:MoveTo(body.Position) -- stop right here
+			return false
+		end
 		-- Compare positions ignoring height, since the creature floats.
 		local flatOffset = (point - body.Position) * Vector3.new(1, 0, 1)
 		if flatOffset.Magnitude < Config.CreatureAgentRadius then
@@ -147,7 +206,7 @@ local function followPathTo(goal: Vector3, isChasing: boolean)
 	if not ok or path.Status ~= Enum.PathStatus.Success then
 		if isChasing then
 			-- No path found: just head straight for the player.
-			walkTo(goal)
+			walkTo(goal, true)
 		end
 		return
 	end
@@ -156,8 +215,12 @@ local function followPathTo(goal: Vector3, isChasing: boolean)
 	local waypoints = path:GetWaypoints()
 	-- Waypoint 1 is where the creature already stands, so start at 2.
 	for i = 2, #waypoints do
-		if not walkTo(waypoints[i].Position) then
-			return -- stuck, plan a new path
+		-- Never step into the light, even if the path goes through it.
+		if isInLight(waypoints[i].Position) then
+			return
+		end
+		if not walkTo(waypoints[i].Position, true) then
+			return -- stuck or reached the light, plan again
 		end
 		if isChasing and os.clock() - startTime > Config.CreatureRepathSeconds then
 			return
@@ -169,14 +232,58 @@ local function followPathTo(goal: Vector3, isChasing: boolean)
 end
 
 ----------------------------------------------------------------------
--- Main loop: chase if someone is close, otherwise wander.
+-- Knockouts: touching a player knocks them out.
+----------------------------------------------------------------------
+
+body.Touched:Connect(function(hit: BasePart)
+	local character = hit.Parent
+	if not character then
+		return
+	end
+	local player = Players:GetPlayerFromCharacter(character)
+	local targetHumanoid = character:FindFirstChildOfClass("Humanoid")
+	-- Touched fires many times per bump, so skip players already knocked out.
+	if not player or not targetHumanoid or targetHumanoid.Health <= 0 then
+		return
+	end
+	-- The KnockedOut attribute lets other scripts (win/lose in step 8) see who is down.
+	player:SetAttribute("KnockedOut", true)
+	-- Health 0 makes Roblox respawn them after Players.RespawnTime seconds.
+	targetHumanoid.Health = 0
+	print(`[CreatureAI] Knocked out {player.Name}. Back in {Config.KnockoutRespawnSeconds} seconds.`)
+end)
+
+-- When a player gets a new character (they respawned), they're no longer knocked out.
+local function watchPlayer(player: Player)
+	player:SetAttribute("KnockedOut", false)
+	player.CharacterAdded:Connect(function()
+		player:SetAttribute("KnockedOut", false)
+	end)
+end
+Players.PlayerAdded:Connect(watchPlayer)
+for _, player in Players:GetPlayers() do
+	watchPlayer(player)
+end
+
+----------------------------------------------------------------------
+-- Main loop: back out of the light, chase if someone is close, otherwise wander.
 ----------------------------------------------------------------------
 
 local wasChasing = false
 
 while true do
 	local target = findTarget()
-	if target then
+	if isInLight(body.Position) then
+		-- The light grew around it (someone refilled the lamp). Get out!
+		print("[CreatureAI] In the light! Backing out.")
+		walkTo(lightEdgeToward(body.Position), false)
+	elseif target and isInLight(target.Position) then
+		-- The player is safe in the light. Lurk at the edge closest to them.
+		local edge = lightEdgeToward(target.Position)
+		if flatDistance(edge, body.Position) > Config.CreatureAgentRadius then
+			followPathTo(edge, true)
+		end
+	elseif target then
 		if not wasChasing then
 			local targetPlayer = Players:GetPlayerFromCharacter(target.Parent)
 			print(`[CreatureAI] Chasing {targetPlayer and targetPlayer.Name or "a player"}`)

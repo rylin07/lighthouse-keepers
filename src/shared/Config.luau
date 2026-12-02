@@ -55,5 +55,6 @@ Config.CreatureWaypointTimeout = 2 -- seconds to reach one path point before giv
 Config.CreatureThinkSeconds = 0.1 -- how often it checks its surroundings while moving
 Config.CreatureAgentRadius = 2 -- how much room pathfinding leaves around rocks and trees
 Config.KnockoutRespawnSeconds = 15
+Config.CreatureLightMargin = 3 -- extra studs the creature keeps away from the edge of the light
 
 return Config
