@@ -93,7 +93,7 @@ Update this section at the end of each step.
 - [ ] 1. Island and mood
 - [x] 2. Config and night timer
 - [x] 3. Lamp fuel
-- [ ] 4. Fuel cans
+- [x] 4. Fuel cans
 - [ ] 5. HUD
 - [ ] 6. Creature: chase
 - [ ] 7. Creature: fear the light
@@ -108,3 +108,5 @@ Update this section at the end of each step.
 - Lamp fuel is stored as the `Fuel` attribute on `Workspace.Lighthouse.Lamp`, owned by LampService.
 - Refills: FuelService fires the `AddFuel` BindableEvent in ServerStorage (created by LampService) with the amount. A refill relights a lamp that went out.
 - Carried cans are welded to the player's HumanoidRootPart and parented to their character, so they vanish if the player dies or leaves.
+- `NightEnded` RemoteEvent carries one boolean: true = players won (dawn), false = lost. The HUD can be designed by Ryan in Studio: a ScreenGui `StarterGui.HUD` containing `Fill` (Frame), `FuelText`, `Timer`, `EndMessage` (TextLabels), nested any way. HUD.client.luau only updates those; if any is missing it builds a default HUD in code. Rojo doesn't map StarterGui, so the design lives in the .rbxl file.
+- Workflow split: scripts only come from this repo via Rojo. The AI inside Studio (MCP) builds parts, terrain and lighting, never scripts.
