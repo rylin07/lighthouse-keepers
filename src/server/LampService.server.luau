@@ -4,10 +4,11 @@
 -- The PointLight's Range shrinks with the fuel, and the light turns off at 0.
 -- Every update it tells all clients the new fuel through the FuelChanged
 -- RemoteEvent, so the HUD (build step 5) can draw a fuel bar.
--- Refilling with fuel cans comes in build step 4.
+-- FuelService refills the lamp through the AddFuel BindableEvent in ServerStorage.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -37,7 +38,17 @@ local fuelChanged = Instance.new("RemoteEvent")
 fuelChanged.Name = "FuelChanged"
 fuelChanged.Parent = Remotes
 
+-- FuelService fires this BindableEvent when a player delivers a fuel can.
+-- A BindableEvent is like a RemoteEvent, but for scripts on the same side
+-- (server to server). ServerStorage is only visible to the server.
+local addFuel = Instance.new("BindableEvent")
+addFuel.Name = "AddFuel"
+addFuel.Parent = ServerStorage
+
 local fuel = Config.MaxFuel
+
+-- Used to print only when fuel drops past a multiple of Config.FuelLogStep.
+local lastLogged = math.floor(fuel / Config.FuelLogStep)
 
 -- Make the light match the current fuel and tell everyone about it.
 local function applyFuel()
@@ -58,32 +69,43 @@ Players.PlayerAdded:Connect(function(player: Player)
 	fuelChanged:FireClient(player, fuel)
 end)
 
+-- A delivered can adds fuel, but never above the maximum.
+-- This also relights the lamp if it had gone out.
+addFuel.Event:Connect(function(amount: number)
+	fuel = math.min(fuel + amount, Config.MaxFuel)
+	lastLogged = math.floor(fuel / Config.FuelLogStep)
+	applyFuel()
+	print(`[LampService] Refilled by {amount}. fuel = {math.floor(fuel)}`)
+end)
+
 local function runLamp()
 	fuel = Config.MaxFuel
+	lastLogged = math.floor(fuel / Config.FuelLogStep)
 	applyFuel()
 	print(`[LampService] Lamp lit. fuel = {fuel}`)
 
-	-- Used to print only when fuel drops past a multiple of Config.FuelLogStep.
-	local lastLogged = math.floor(fuel / Config.FuelLogStep)
-
-	-- NightRunning is an attribute NightManager sets. Keep draining until dawn
-	-- or until the fuel runs out.
-	while ReplicatedStorage:GetAttribute("NightRunning") and fuel > 0 do
+	-- NightRunning is an attribute NightManager sets. Keep going until dawn.
+	-- The loop keeps running even when the lamp is out, because a refill
+	-- can relight it.
+	while ReplicatedStorage:GetAttribute("NightRunning") do
 		-- task.wait returns how many seconds really passed, which keeps the
 		-- drain speed correct even if the server is a little slow.
 		local elapsed = task.wait(Config.LampUpdateSeconds)
-		fuel = math.max(fuel - Config.FuelDrainPerSecond * elapsed, 0)
-		applyFuel()
 
-		local step = math.floor(fuel / Config.FuelLogStep)
-		if step < lastLogged then
-			lastLogged = step
-			print(`[LampService] fuel = {math.floor(fuel)}`)
+		if fuel > 0 then
+			fuel = math.max(fuel - Config.FuelDrainPerSecond * elapsed, 0)
+			applyFuel()
+
+			local step = math.floor(fuel / Config.FuelLogStep)
+			if step < lastLogged then
+				lastLogged = step
+				print(`[LampService] fuel = {math.floor(fuel)}`)
+			end
+
+			if fuel <= 0 then
+				print("[LampService] The lamp went out!")
+			end
 		end
-	end
-
-	if fuel <= 0 then
-		print("[LampService] The lamp went out!")
 	end
 end
 

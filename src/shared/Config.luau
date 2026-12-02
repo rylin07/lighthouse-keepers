@@ -23,6 +23,13 @@ Config.FindPartTimeoutSeconds = 10 -- how long scripts wait for a Studio part be
 -- Fuel cans
 Config.FuelPerCan = 40
 Config.FuelCanRespawnSeconds = 10
+Config.CansOnGround = 3 -- how many cans wait at FuelSpawns at once (keep below the number of spawn parts)
+Config.FuelCanSize = Vector3.new(1, 1.5, 1)
+Config.FuelCanColor = Color3.fromRGB(200, 40, 40) -- red so it stands out in the fog
+Config.CarryOffset = Vector3.new(0, 0, -1.5) -- where a carried can sits, relative to the player (negative Z = in front)
+Config.PickupDistance = 8 -- studs; how close you must be to pick up a can
+Config.DeliverDistance = 15 -- studs; how close you must be to the Lamp to add fuel. Raise this if your Lamp is high up.
+Config.DistanceLeeway = 3 -- extra studs the server allows, so lag doesn't reject honest players
 
 -- Creature
 Config.CreatureWalkSpeed = 14 -- players walk at 16

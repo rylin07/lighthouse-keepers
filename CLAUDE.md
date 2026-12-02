@@ -92,7 +92,7 @@ Update this section at the end of each step.
 - [x] Starter repo: Rojo project, Config, server and client bootstrap scripts
 - [ ] 1. Island and mood
 - [x] 2. Config and night timer
-- [ ] 3. Lamp fuel
+- [x] 3. Lamp fuel
 - [ ] 4. Fuel cans
 - [ ] 5. HUD
 - [ ] 6. Creature: chase
@@ -106,3 +106,5 @@ Update this section at the end of each step.
 
 - Night state: NightManager sets the `NightRunning` attribute on ReplicatedStorage (true at nightfall, false at dawn). Other server scripts watch it instead of talking to NightManager directly.
 - Lamp fuel is stored as the `Fuel` attribute on `Workspace.Lighthouse.Lamp`, owned by LampService.
+- Refills: FuelService fires the `AddFuel` BindableEvent in ServerStorage (created by LampService) with the amount. A refill relights a lamp that went out.
+- Carried cans are welded to the player's HumanoidRootPart and parented to their character, so they vanish if the player dies or leaves.
