@@ -1,0 +1,20 @@
+# Studio place files: back these up separately, they hold the parts you build by hand
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
+*.rbxm
+*.rbxmx
+
+# Rojo build output
+/build/
+sourcemap.json
+
+# OS and editor junk
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+
+# Claude Code personal settings
+.claude/settings.local.json
