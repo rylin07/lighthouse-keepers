@@ -8,6 +8,7 @@ local Config = {}
 -- Night
 Config.NightLengthSeconds = 300 -- 5 minutes. Set to 20 while testing.
 Config.RestartDelaySeconds = 10 -- pause on the win/lose screen before the next night
+Config.TimerLogIntervalSeconds = 10 -- how often NightManager prints the time left to Output
 
 -- Lamp fuel
 Config.MaxFuel = 100
