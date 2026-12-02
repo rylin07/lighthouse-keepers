@@ -31,6 +31,16 @@ Config.PickupDistance = 8 -- studs; how close you must be to pick up a can
 Config.DeliverDistance = 15 -- studs; how close you must be to the Lamp to add fuel. Raise this if your Lamp is high up.
 Config.DistanceLeeway = 3 -- extra studs the server allows, so lag doesn't reject honest players
 
+-- HUD (the bar and timer at the top of each player's screen)
+Config.HudBarWidth = 300 -- pixels
+Config.HudBarHeight = 24 -- pixels
+Config.HudTopMargin = 12 -- pixels from the top of the screen
+Config.LowFuelWarning = 25 -- the fuel bar turns red below this
+Config.FuelBarColor = Color3.fromRGB(255, 190, 60) -- warm lamp yellow
+Config.LowFuelBarColor = Color3.fromRGB(220, 50, 40)
+Config.WinMessageColor = Color3.fromRGB(255, 220, 120)
+Config.LoseMessageColor = Color3.fromRGB(220, 50, 40)
+
 -- Creature
 Config.CreatureWalkSpeed = 14 -- players walk at 16
 Config.CreatureChaseRadius = 40 -- studs

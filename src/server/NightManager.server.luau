@@ -3,7 +3,8 @@
 -- The night starts when the first player joins and counts down from
 -- Config.NightLengthSeconds. At zero it announces dawn (the players survived).
 -- Each second it tells every client how much time is left through the
--- TimerChanged RemoteEvent, so the HUD (build step 5) can show it.
+-- TimerChanged RemoteEvent, so the HUD can show it. At dawn it fires
+-- NightEnded so the HUD shows the win message.
 -- Losing and restarting the night come later (build step 8).
 
 local Players = game:GetService("Players")
@@ -16,6 +17,12 @@ local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local timerChanged = Instance.new("RemoteEvent")
 timerChanged.Name = "TimerChanged"
 timerChanged.Parent = Remotes
+
+-- Tells clients the night is over and whether the players won,
+-- so the HUD can show the big end message.
+local nightEnded = Instance.new("RemoteEvent")
+nightEnded.Name = "NightEnded"
+nightEnded.Parent = Remotes
 
 local nightStarted = false
 
@@ -42,6 +49,8 @@ local function runNight()
 
 	ReplicatedStorage:SetAttribute("NightRunning", false)
 	print("[NightManager] Dawn! You survived")
+	-- true = the players won. Losing comes in build step 8.
+	nightEnded:FireAllClients(true)
 end
 
 local function onPlayerAdded(player: Player)
