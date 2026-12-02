@@ -91,7 +91,7 @@ Update this section at the end of each step.
 
 - [x] Starter repo: Rojo project, Config, server and client bootstrap scripts
 - [ ] 1. Island and mood
-- [ ] 2. Config and night timer
+- [x] 2. Config and night timer
 - [ ] 3. Lamp fuel
 - [ ] 4. Fuel cans
 - [ ] 5. HUD
@@ -103,3 +103,6 @@ Update this section at the end of each step.
 ## Notes and decisions
 
 (Add anything learned along the way: Studio quirks, tuning changes, bugs to remember.)
+
+- Night state: NightManager sets the `NightRunning` attribute on ReplicatedStorage (true at nightfall, false at dawn). Other server scripts watch it instead of talking to NightManager directly.
+- Lamp fuel is stored as the `Fuel` attribute on `Workspace.Lighthouse.Lamp`, owned by LampService.

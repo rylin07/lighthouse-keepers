@@ -21,6 +21,9 @@ local nightStarted = false
 
 local function runNight()
 	print(`[NightManager] Night has fallen. Survive {Config.NightLengthSeconds} seconds until dawn.`)
+	-- Other server scripts (like LampService) watch this attribute to know
+	-- when the night starts and ends.
+	ReplicatedStorage:SetAttribute("NightRunning", true)
 
 	-- Count down one second at a time.
 	for secondsLeft = Config.NightLengthSeconds, 0, -1 do
@@ -37,6 +40,7 @@ local function runNight()
 		end
 	end
 
+	ReplicatedStorage:SetAttribute("NightRunning", false)
 	print("[NightManager] Dawn! You survived")
 end
 
