@@ -14,6 +14,11 @@ Config.TimerLogIntervalSeconds = 10 -- how often NightManager prints the time le
 Config.MaxFuel = 100
 Config.FuelDrainPerSecond = 100 / 90 -- empty in about 90 seconds
 Config.MaxLightRange = 60 -- PointLight Range at full fuel
+Config.LampUpdateSeconds = 0.1 -- how often the fuel and light update (smaller = smoother)
+Config.FuelLogStep = 10 -- LampService prints fuel each time it drops past a multiple of this
+
+-- Studio parts
+Config.FindPartTimeoutSeconds = 10 -- how long scripts wait for a Studio part before warning
 
 -- Fuel cans
 Config.FuelPerCan = 40
