@@ -22,8 +22,8 @@ if not lighthouse then
 end
 
 local lamp = lighthouse:WaitForChild("Lamp", Config.FindPartTimeoutSeconds)
-if not lamp then
-	warn("[LampService] Workspace.Lighthouse.Lamp not found. LampService is not running.")
+if not lamp or not lamp:IsA("BasePart") then
+	warn("[LampService] Workspace.Lighthouse.Lamp (a Part) not found. LampService is not running.")
 	return
 end
 
@@ -55,6 +55,9 @@ local function applyFuel()
 	-- fuel / MaxFuel is a number from 0 to 1, so the range goes from 0 to MaxLightRange.
 	light.Range = Config.MaxLightRange * (fuel / Config.MaxFuel)
 	light.Enabled = fuel > 0
+	-- The lamp glass glows while lit and goes dark glass when it runs out,
+	-- so players can see from far away that the lamp is out.
+	lamp.Material = if fuel > 0 then Enum.Material.Neon else Enum.Material.Glass
 
 	-- Save the fuel on the Lamp as an attribute. Other server scripts
 	-- (like the creature later on) can read it from there.
