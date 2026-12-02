@@ -8,6 +8,8 @@
 -- It will not enter the lamp's light: it stops at the edge, and backs out if
 -- the light grows around it. Touching a player knocks them out; they respawn
 -- (at the SpawnLocation) after Config.KnockoutRespawnSeconds.
+-- Between nights it stands still, and each new night it starts again at
+-- CreatureSpawn.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -276,7 +278,11 @@ body.Touched:Connect(function(hit: BasePart)
 	local player = Players:GetPlayerFromCharacter(character)
 	local targetHumanoid = character:FindFirstChildOfClass("Humanoid")
 	-- Touched fires many times per bump, so skip players already knocked out.
+	-- No knockouts on the end screen between nights either.
 	if not player or not targetHumanoid or targetHumanoid.Health <= 0 then
+		return
+	end
+	if not ReplicatedStorage:GetAttribute("NightRunning") then
 		return
 	end
 	-- The KnockedOut attribute lets other scripts (win/lose in step 8) see who is down.
@@ -302,11 +308,27 @@ end
 -- Main loop: back out of the light, chase if someone is close, otherwise wander.
 ----------------------------------------------------------------------
 
+-- Where the creature starts, so each new night can put it back there.
+local startCFrame = body.CFrame
+
+ReplicatedStorage:GetAttributeChangedSignal("NightRunning"):Connect(function()
+	if ReplicatedStorage:GetAttribute("NightRunning") then
+		-- PivotTo moves the whole model (body and its look) in one go.
+		creature:PivotTo(startCFrame)
+		humanoid:MoveTo(startCFrame.Position)
+		print("[CreatureAI] New night: back to CreatureSpawn")
+	end
+end)
+
 local wasChasing = false
 
 while true do
 	local target = findTarget()
-	if isInLight(body.Position) then
+	if not ReplicatedStorage:GetAttribute("NightRunning") then
+		-- Between nights (or before the first one): stand still and wait.
+		humanoid:MoveTo(body.Position)
+		wasChasing = false
+	elseif isInLight(body.Position) then
 		-- The light grew around it (someone refilled the lamp). Get out!
 		print("[CreatureAI] In the light! Backing out.")
 		walkTo(lightEdgeToward(body.Position), false)
