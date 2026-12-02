@@ -45,6 +45,15 @@ Config.LoseMessageColor = Color3.fromRGB(220, 50, 40)
 -- Creature
 Config.CreatureWalkSpeed = 14 -- players walk at 16
 Config.CreatureChaseRadius = 40 -- studs
+Config.CreatureWanderRadius = 80 -- studs from CreatureSpawn it roams when nobody is near
+Config.CreatureSize = Vector3.new(3, 6, 2) -- placeholder body size (width, height, depth)
+Config.CreatureHoverHeight = 1 -- studs it floats above the ground (it has no legs)
+Config.CreatureColor = Color3.fromRGB(15, 15, 20)
+Config.CreatureEyeColor = Color3.fromRGB(255, 30, 30)
+Config.CreatureRepathSeconds = 0.5 -- while chasing, how often it recalculates its path to the player
+Config.CreatureWaypointTimeout = 2 -- seconds to reach one path point before giving up (stuck)
+Config.CreatureThinkSeconds = 0.1 -- how often it checks its surroundings while moving
+Config.CreatureAgentRadius = 2 -- how much room pathfinding leaves around rocks and trees
 Config.KnockoutRespawnSeconds = 15
 
 return Config
