@@ -35,6 +35,7 @@ Config.DistanceLeeway = 3 -- extra studs the server allows, so lag doesn't rejec
 Config.HudBarWidth = 300 -- pixels
 Config.HudBarHeight = 24 -- pixels
 Config.HudTopMargin = 12 -- pixels from the top of the screen
+Config.StudioHudWaitSeconds = 5 -- how long to look for a HUD designed in StarterGui before building the default one
 Config.LowFuelWarning = 25 -- the fuel bar turns red below this
 Config.FuelBarColor = Color3.fromRGB(255, 190, 60) -- warm lamp yellow
 Config.LowFuelBarColor = Color3.fromRGB(220, 50, 40)
