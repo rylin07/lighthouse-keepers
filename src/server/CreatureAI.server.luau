@@ -1,7 +1,8 @@
 --!strict
 -- CreatureAI: the fog creature (part 1: wander and chase).
--- Makes a placeholder creature (a dark floating block with red eyes) at
--- Workspace.CreatureSpawn. When no player is near, it wanders to random spots
+-- Makes the creature at Workspace.CreatureSpawn: an invisible floating body
+-- that moves, dressed in ServerStorage.CreatureModel (falls back to a dark
+-- block with red eyes if that model is missing). When no player is near, it wanders to random spots
 -- around its spawn. When a player comes within Config.CreatureChaseRadius, it
 -- chases them, using PathfindingService to find a way around rocks and trees.
 -- Fearing the light and knocking players out come in build step 7.
@@ -9,8 +10,12 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local PathfindingService = game:GetService("PathfindingService")
+local ServerStorage = game:GetService("ServerStorage")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+
+-- The creature's look, built in Studio (not by Rojo) and kept in ServerStorage.
+local CREATURE_MODEL_NAME = "CreatureModel"
 
 local spawnPart = workspace:WaitForChild("CreatureSpawn", Config.FindPartTimeoutSeconds)
 if not spawnPart or not spawnPart:IsA("BasePart") then
@@ -35,22 +40,50 @@ body.CFrame = spawnPart.CFrame + Vector3.new(0, Config.CreatureSize.Y / 2 + Conf
 body.Parent = creature
 creature.PrimaryPart = body
 
--- Two glowing eyes on the front, glued on with welds.
-for _, side in { -1, 1 } do
-	local eye = Instance.new("Part")
-	eye.Name = "Eye"
-	eye.Size = Vector3.new(0.4, 0.4, 0.2)
-	eye.Color = Config.CreatureEyeColor
-	eye.Material = Enum.Material.Neon -- Neon glows in the dark
-	eye.CanCollide = false
-	eye.Massless = true
-	-- Near the top of the body, on the front face (-Z is "forward" in Roblox).
-	eye.CFrame = body.CFrame * CFrame.new(side * 0.6, Config.CreatureSize.Y / 2 - 1, -Config.CreatureSize.Z / 2)
-	local weld = Instance.new("WeldConstraint")
-	weld.Part0 = body
-	weld.Part1 = eye
-	weld.Parent = eye
-	eye.Parent = creature
+-- The scary look is a model built in Studio: ServerStorage.CreatureModel.
+-- Its PrimaryPart is an invisible box the size of the body, so moving the
+-- model's pivot onto the body lines everything up. Every part is welded to
+-- the body and made massless and non-colliding, so it is only decoration:
+-- the invisible body still does all the walking, pathfinding and touching.
+local template = ServerStorage:FindFirstChild(CREATURE_MODEL_NAME)
+if template and template:IsA("Model") and template.PrimaryPart then
+	body.Transparency = 1
+	local look = template:Clone()
+	look.Name = "Look"
+	look:PivotTo(body.CFrame)
+	for _, part in look:GetDescendants() do
+		if part:IsA("BasePart") then
+			part.Anchored = false
+			part.CanCollide = false
+			part.CanTouch = false
+			part.CanQuery = false
+			part.Massless = true
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = body
+			weld.Part1 = part
+			weld.Parent = part
+		end
+	end
+	look.Parent = creature
+else
+	warn(`[CreatureAI] ServerStorage.{CREATURE_MODEL_NAME} not found (or has no PrimaryPart). Using the plain placeholder.`)
+	-- Two glowing eyes on the front, glued on with welds.
+	for _, side in { -1, 1 } do
+		local eye = Instance.new("Part")
+		eye.Name = "Eye"
+		eye.Size = Vector3.new(0.4, 0.4, 0.2)
+		eye.Color = Config.CreatureEyeColor
+		eye.Material = Enum.Material.Neon -- Neon glows in the dark
+		eye.CanCollide = false
+		eye.Massless = true
+		-- Near the top of the body, on the front face (-Z is "forward" in Roblox).
+		eye.CFrame = body.CFrame * CFrame.new(side * 0.6, Config.CreatureSize.Y / 2 - 1, -Config.CreatureSize.Z / 2)
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = body
+		weld.Part1 = eye
+		weld.Parent = eye
+		eye.Parent = creature
+	end
 end
 
 local humanoid = Instance.new("Humanoid")
