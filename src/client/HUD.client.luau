@@ -204,4 +204,12 @@ if nightEnded then
 	end)
 end
 
+-- A new night started: hide the end message.
+local nightStarted = getRemote("NightStarted")
+if nightStarted then
+	nightStarted.OnClientEvent:Connect(function()
+		hud.endMessage.Visible = false
+	end)
+end
+
 print("[HUD] Ready")
